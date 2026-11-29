@@ -52,6 +52,8 @@ The CSV format is
 
 You can also provide `--prometheus` and `--where`, to send the measurements to a
 prometheus metric gateway.
+On Linux, the pushed metrics also include CPU, memory, file descriptor, and
+thread statistics for the receiver process.
 
 ### Streaming I/Q
 

@@ -21,7 +21,7 @@ stderrlog = { version = "0.6", optional = true }
 clap = { version = "4", features = ["derive"], optional = true }
 console-subscriber = { version = "0.5", optional = true }
 tokio = { version = "1.45.0", optional = true }
-prometheus = { version = "0.14.0", features = ["push"], optional = true }
+prometheus = { version = "0.14.0", features = ["process", "push"], optional = true }
 
 # Indirect dep, but due to RUSTSEC we need a minimum version.
 url = "2.5.9"

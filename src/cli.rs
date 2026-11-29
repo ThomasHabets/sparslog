@@ -16,7 +16,16 @@ use rustradio::{Complex, Result, blockchain};
 use crate::receiver::{translate_rtl, validate_tune_offset};
 use crate::{Measurement, ReceiverConfig, add_receiver};
 
-static REGISTRY: LazyLock<prometheus::Registry> = LazyLock::new(prometheus::Registry::new);
+static REGISTRY: LazyLock<prometheus::Registry> = LazyLock::new(|| {
+    let registry = prometheus::Registry::new();
+    #[cfg(target_os = "linux")]
+    registry
+        .register(Box::new(
+            prometheus::process_collector::ProcessCollector::for_self(),
+        ))
+        .expect("register process collector");
+    registry
+});
 
 static WATTS: LazyLock<prometheus::Gauge> = LazyLock::new(|| {
     let metric =
@@ -490,6 +499,30 @@ mod tests {
     use rustradio::graph::GraphBuild;
     use rustradio::window::WindowType;
     use std::time::Duration;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn pushed_registry_includes_process_and_meter_metrics() {
+        LazyLock::force(&WATTS);
+        for _ in 0..2 {
+            let metrics = REGISTRY.gather();
+            for name in [
+                "electricity_watts",
+                "process_cpu_seconds_total",
+                "process_resident_memory_bytes",
+                "process_start_time_seconds",
+            ] {
+                assert_eq!(
+                    metrics
+                        .iter()
+                        .filter(|metric| metric.name() == name)
+                        .count(),
+                    1,
+                    "expected one metric family for {name}",
+                );
+            }
+        }
+    }
 
     #[test]
     fn decoded_stream_matches_csv_record() -> anyhow::Result<()> {
