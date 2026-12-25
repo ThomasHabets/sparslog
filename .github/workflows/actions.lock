@@ -46,12 +46,12 @@ dependencies:
             - 'actions/upload-artifact@v4'
     'dtolnay/rust-toolchain@nightly':
         ref: 'nightly'
-        commit: 'sha1-6a52aad76a94a5fbc50d567bb5be24419801c1fb'
+        commit: 'sha1-433b34784f5b975f1a98afdfcd8723899f9db394'
         owner_id: 1940490
         repo_id: 260749683
     'dtolnay/rust-toolchain@stable':
         ref: 'stable'
-        commit: 'sha1-39008827e6b4319a349e9a42dfc90579dd25f1ca'
+        commit: 'sha1-e3de266d830a87de7ef0d2a8fd0427848d6e58f1'
         owner_id: 1940490
         repo_id: 260749683
     'jetli/wasm-pack-action@v0.4.0':
