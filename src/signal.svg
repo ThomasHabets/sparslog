@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 144">
+  <defs>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M24 0H0V24" fill="none" stroke="#355362"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="#60ebc7" stop-opacity="0"/>
+      <stop offset=".25" stop-color="#60ebc7"/>
+      <stop offset=".75" stop-color="#60ebc7"/>
+      <stop offset="1" stop-color="#60ebc7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="720" height="144" fill="url(#grid)"/>
+  <path fill="none" stroke="url(#fade)" stroke-width="3" stroke-linecap="round"
+        d="M0 72H80 q8 -6 16 0t16 0 q8 -14 16 0t16 0 q8 -26 16 0t16 0
+           q8 -14 16 0t16 0 q8 -6 16 0t16 0 H264
+           q8 -12 16 0t16 0 q8 -40 16 0t16 0 q8 -84 16 0t16 0
+           q8 -128 16 0t16 0 q8 -84 16 0t16 0 q8 -40 16 0t16 0
+           q8 -12 16 0t16 0 H512 q8 -8 16 0t16 0 q8 -30 16 0t16 0
+           q8 -52 16 0t16 0 q8 -30 16 0t16 0 q8 -8 16 0t16 0 H720"/>
+</svg>

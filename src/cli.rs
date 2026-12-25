@@ -207,13 +207,30 @@ impl IqListener {
             .name("iq-listener".into())
             .spawn(move || {
                 let result = runtime.block_on(async move {
+                    use axum::{http::header::CONTENT_TYPE, routing::get};
                     let listener = tokio::net::TcpListener::from_std(listener)?;
                     // Signal idle WebSocket handshakes as well as active IQ sessions.
                     let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
-                    let router = server.router().layer(axum::Extension(cancel_rx)).route(
-                        "/",
-                        axum::routing::get(async || axum::response::Html(include_str!("iq.html"))),
-                    );
+                    let router = server
+                        .router()
+                        .layer(axum::Extension(cancel_rx))
+                        .route(
+                            "/iq.css",
+                            get(async || ([(CONTENT_TYPE, "text/css")], include_str!("iq.css"))),
+                        )
+                        .route(
+                            "/signal.svg",
+                            get(async || {
+                                (
+                                    [(CONTENT_TYPE, "image/svg+xml")],
+                                    include_str!("signal.svg"),
+                                )
+                            }),
+                        )
+                        .route(
+                            "/",
+                            get(async || axum::response::Html(include_str!("iq.html"))),
+                        );
                     axum::serve(listener, router)
                         .with_graceful_shutdown(async move {
                             let _ = stopped.await;
