@@ -21,23 +21,40 @@ jobs:
     permissions:
       actions: read
     steps:
-      - name: Require successful CI
+      - name: Require main
+        env:
+          RELEASE_BRANCH: ${{ github.ref_name }}
+        run: test "$RELEASE_BRANCH" = main
+
+      - name: Wait for successful CI
+        timeout-minutes: 60
         env:
           GH_TOKEN: ${{ github.token }}
           SHA: ${{ github.sha }}
         run: |
-          count=$(gh run list \
-            --repo "$GITHUB_REPOSITORY" \
-            --workflow runtests.yml \
-            --commit "$SHA" \
-            --status success \
-            --json databaseId \
-            --jq 'length')
+          while true; do
+            result=$(gh run list \
+              --repo "$GITHUB_REPOSITORY" \
+              --workflow runtests.yml \
+              --commit "$SHA" \
+              --branch main \
+              --event push \
+              --limit 1 \
+              --json status,conclusion \
+              --jq '.[0] | if .status == "completed" then .conclusion else .status // "pending" end')
 
-          if [ "$count" -eq 0 ]; then
-            echo "::error::No successful CI run for $SHA"
-            exit 1
-          fi
+            case "$result" in
+              success) break ;;
+              pending|requested|queued|waiting|in_progress)
+                echo "Waiting for CI on $SHA ($result)"
+                sleep 15
+                ;;
+              *)
+                echo "::error::CI on $SHA ended with $result"
+                exit 1
+                ;;
+            esac
+          done
   release:
     needs: check-ci
     runs-on: ubuntu-latest
@@ -48,11 +65,6 @@ jobs:
       - uses: actions/checkout@v6.1.0
         with:
           fetch-depth: 0
-
-      - name: Require main
-        env:
-          RELEASE_BRANCH: ${{ github.ref_name }}
-        run: test "$RELEASE_BRANCH" = main
 
       - uses: dtolnay/rust-toolchain@stable
 
