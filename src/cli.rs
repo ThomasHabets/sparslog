@@ -208,9 +208,17 @@ impl IqListener {
             .spawn(move || {
                 let result = runtime.block_on(async move {
                     let listener = tokio::net::TcpListener::from_std(listener)?;
-                    server
-                        .serve(listener, async {
+                    // Signal idle WebSocket handshakes as well as active IQ sessions.
+                    let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
+                    let router = server.router().layer(axum::Extension(cancel_rx)).route(
+                        "/",
+                        axum::routing::get(async || axum::response::Html(include_str!("iq.html"))),
+                    );
+                    axum::serve(listener, router)
+                        .with_graceful_shutdown(async move {
                             let _ = stopped.await;
+                            server.shutdown();
+                            let _ = cancel_tx.send(true);
                         })
                         .await?;
                     Ok(())
@@ -964,6 +972,28 @@ mod tests {
         cancel.cancel();
         result???;
         Ok(())
+    }
+
+    #[test]
+    fn iq_browser_page() -> anyhow::Result<()> {
+        use std::io::{Read, Write};
+        let (_file, opt) = iq_fixture()?;
+        let mut graph = rustradio::graph::Graph::new();
+        let listener = create_graph(&mut graph, &opt)?.unwrap();
+        let mut client = std::net::TcpStream::connect(listener.local_addr())?;
+        client.set_read_timeout(Some(std::time::Duration::from_secs(5)))?;
+        client.write_all(b"GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n")?;
+        let mut response = String::new();
+        client.read_to_string(&mut response)?;
+        assert!(response.starts_with("HTTP/1.1 200 "));
+        assert!(
+            response
+                .to_ascii_lowercase()
+                .contains("content-type: text/html")
+        );
+        assert!(response.contains("gRPC port"));
+        assert!(response.contains(env!("CARGO_PKG_REPOSITORY")));
+        listener.shutdown()
     }
 
     #[tokio::test]

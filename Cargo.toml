@@ -13,6 +13,7 @@ keywords = ["SDR", "ikea"]
 
 [dependencies]
 anyhow = "1"
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio"], optional = true }
 ctrlc = { version = "3", optional = true }
 log = "0.4"
 num = "0.4"
@@ -35,7 +36,7 @@ tempfile = "3"
 [features]
 default = ["cli"]
 cli = [
-    "dep:ctrlc", "dep:stderrlog", "dep:clap", "dep:tokio", "dep:prometheus",
+    "dep:axum", "dep:ctrlc", "dep:stderrlog", "dep:clap", "dep:tokio", "dep:prometheus",
     "rustradio/rtlsdr", "rustradio/async", "rustradio/unstable",
 ]
 volk = ["rustradio/volk"]
