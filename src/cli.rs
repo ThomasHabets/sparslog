@@ -417,7 +417,8 @@ fn input_samples(
 /// # Errors
 ///
 /// If given incompatible cmdline options, if the IQ listener cannot start,
-/// or if an `IqStream` connection or its advertised sample rate is invalid.
+/// if the graph topology cannot be registered for `IqStream`, or if an
+/// `IqStream` connection or its advertised sample rate is invalid.
 pub fn create_graph(
     graph: &mut (impl GraphBuildExt + ?Sized),
     opt: &Opt,
@@ -457,7 +458,10 @@ pub fn create_graph(
     add_output(graph, measurements, opt, server.as_ref())?;
     server
         .zip(opt.iq_listen)
-        .map(|(server, address)| IqListener::start(server, address, graph.cancel_token()))
+        .map(|(server, address)| {
+            server.register_graph(graph)?;
+            IqListener::start(server, address, graph.cancel_token())
+        })
         .transpose()
 }
 
@@ -989,6 +993,22 @@ mod tests {
         cancel.cancel();
         result???;
         Ok(())
+    }
+
+    #[tokio::test]
+    async fn iq_graph_topology() -> anyhow::Result<()> {
+        let (_file, opt) = iq_fixture()?;
+        let mut graph = rustradio::graph::Graph::new();
+        let listener = create_graph(&mut graph, &opt)?.unwrap();
+        let uri = format!("http://{}", listener.local_addr());
+        let topology = rustradio::iq_stream::get_graph(&uri).await?;
+        assert_eq!(
+            topology.blocks.first().map(String::as_str),
+            Some("FileSource")
+        );
+        assert!(topology.blocks.iter().any(|block| block == "CliOutput"));
+        assert!(topology.connections.iter().any(|edge| edge.source == 0));
+        tokio::task::spawn_blocking(move || listener.shutdown()).await?
     }
 
     #[test]
