@@ -466,12 +466,26 @@ pub fn create_graph(
 }
 
 #[derive(rustradio::rustradio_macros::Block)]
-#[rustradio(new)]
 struct CliOutput {
     #[rustradio(in)]
     src: NCReadStream<Measurement>,
     output: String,
+    #[rustradio(out)]
     messages: Option<NCWriteStream<String>>,
+}
+
+impl CliOutput {
+    fn new(
+        src: NCReadStream<Measurement>,
+        output: String,
+        messages: Option<NCWriteStream<String>>,
+    ) -> Self {
+        Self {
+            src,
+            output,
+            messages,
+        }
+    }
 }
 
 impl Block for CliOutput {
@@ -1006,7 +1020,10 @@ mod tests {
             topology.blocks.first().map(String::as_str),
             Some("FileSource")
         );
-        assert!(topology.blocks.iter().any(|block| block == "CliOutput"));
+        assert!(topology.connections.iter().any(|edge| {
+            topology.blocks[usize::try_from(edge.source).unwrap()] == "CliOutput"
+                && topology.blocks[usize::try_from(edge.target).unwrap()] == "IqStreamStringSink"
+        }));
         assert!(topology.connections.iter().any(|edge| edge.source == 0));
         tokio::task::spawn_blocking(move || listener.shutdown()).await?
     }
